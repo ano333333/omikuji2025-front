@@ -1,13 +1,30 @@
-import type { OmikujiRequest, OmikujiResponse } from "./types"
+import type {
+  ReservationCreateResponse,
+  ReservationStatusResponse,
+  OmikujiResult,
+} from "./types"
 
 /**
- * おみくじAPIのインターフェース
+ * おみくじAPIのインターフェース（予約ベース）
  */
 export interface IOmikujiApi {
   /**
-   * おみくじを取得する
-   * @param request ユーザーメッセージ
+   * おみくじの予約を作成
+   * @returns 予約UUID
+   */
+  createReservation(): Promise<ReservationCreateResponse>
+
+  /**
+   * 予約の状態を確認
+   * @param uuid 予約UUID
+   * @returns 予約の状態
+   */
+  getReservationStatus(uuid: string): Promise<ReservationStatusResponse>
+
+  /**
+   * おみくじを取得（予約→ポーリング→完了までの全フロー）
+   * @param onStatusChange ステータス変更時のコールバック
    * @returns おみくじ結果
    */
-  getOmikuji(request: OmikujiRequest): Promise<OmikujiResponse>
+  getOmikuji(onStatusChange?: (status: ReservationStatusResponse) => void): Promise<OmikujiResult>
 }

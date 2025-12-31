@@ -1,0 +1,89 @@
+import type { IOmikujiApi } from "./interface"
+import type {
+  ReservationCreateResponse,
+  ReservationStatusResponse,
+  OmikujiResult,
+} from "./types"
+
+/**
+ * API仕様書に基づく予約ベースのおみくじAPI実装
+ */
+export class OmikujiReservationApi implements IOmikujiApi {
+  private readonly pollingInterval = 2000 // 2秒間隔
+
+  async createReservation(): Promise<ReservationCreateResponse> {
+    const response = await fetch("/api/reservation", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error("予約の作成に失敗しました")
+    }
+
+    return await response.json()
+  }
+
+  async getReservationStatus(uuid: string): Promise<ReservationStatusResponse> {
+    const response = await fetch(`/reservation/${uuid}`, {
+      method: "GET",
+    })
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error("予約が見つかりません")
+      }
+      throw new Error("予約状態の取得に失敗しました")
+    }
+
+    return await response.json()
+  }
+
+  async getOmikuji(
+    onStatusChange?: (status: ReservationStatusResponse) => void
+  ): Promise<OmikujiResult> {
+    // 1. 予約を作成
+    const { uuid } = await this.createReservation()
+
+    // 2. ポーリングで状態を確認
+    return new Promise((resolve, reject) => {
+      const intervalId = setInterval(async () => {
+        try {
+          const status = await this.getReservationStatus(uuid)
+
+          // コールバックで状態を通知
+          if (onStatusChange) {
+            onStatusChange(status)
+          }
+
+          switch (status.status) {
+            case "waiting":
+              // 待機中は何もしない（ポーリング継続）
+              break
+
+            case "generating":
+              // 生成中は何もしない（ポーリング継続）
+              break
+
+            case "completed":
+              // 完了したらポーリングを停止して結果を返す
+              clearInterval(intervalId)
+              resolve(status.result)
+              break
+
+            case "error":
+              // エラーが発生したらポーリングを停止してエラーを投げる
+              clearInterval(intervalId)
+              reject(new Error(status.error))
+              break
+          }
+        } catch (error) {
+          clearInterval(intervalId)
+          reject(error)
+        }
+      }, this.pollingInterval)
+    })
+  }
+}

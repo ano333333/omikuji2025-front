@@ -1,6 +1,6 @@
 import type { IOmikujiApi } from "./interface"
-import { OmikujiApi } from "./omikuji-api"
-import { OmikujiApiMock } from "./omikuji-api-mock"
+import { OmikujiReservationApi } from "./omikuji-reservation-api"
+import { OmikujiReservationApiMock } from "./omikuji-reservation-api-mock"
 
 /**
  * 環境変数に基づいてOmikujiApiのインスタンスを生成するファクトリ
@@ -14,9 +14,9 @@ export class OmikujiApiFactory {
     const useMock = import.meta.env.VITE_USE_MOCK === "true"
 
     if (useMock) {
-      return new OmikujiApiMock()
+      return new OmikujiReservationApiMock()
     }
 
-    return new OmikujiApi()
+    return new OmikujiReservationApi()
   }
 }

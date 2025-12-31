@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Card } from "@/components/ui/card"
 import { MikoAnimation } from "@/components/miko-animation"
-import { OmikujiApiFactory } from "@/api"
+import { OmikujiApiFactory, type ReservationStatusResponse } from "@/api"
 
 const omikujiApi = OmikujiApiFactory.create()
 
@@ -12,18 +12,35 @@ export default function App() {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [llmResponse, setLlmResponse] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [statusMessage, setStatusMessage] = useState("")
 
   const handleSubmit = async () => {
     if (!userMessage.trim()) return
 
     setIsSubmitted(true)
     setIsLoading(true)
+    setStatusMessage("予約を作成中...")
 
     try {
-      const response = await omikujiApi.getOmikuji({ message: userMessage })
-      setLlmResponse(response.fortune)
+      const result = await omikujiApi.getOmikuji((status: ReservationStatusResponse) => {
+        // ステータスに応じてメッセージを更新
+        switch (status.status) {
+          case "waiting":
+            setStatusMessage(`待ち人数: ${status.queue_position}人`)
+            break
+          case "generating":
+            setStatusMessage("おみくじを生成中...")
+            break
+        }
+      })
+
+      // 完了時に結果を表示
+      const fullResponse = `【運勢】${result.fortune}\n\n${result.message}\n\n【アドバイス】\n${result.advice}`
+      setLlmResponse(fullResponse)
+      setStatusMessage("")
     } catch (error) {
       setLlmResponse("エラーが発生しました。もう一度お試しください。")
+      setStatusMessage("")
     } finally {
       setIsLoading(false)
     }
@@ -34,6 +51,7 @@ export default function App() {
     setIsSubmitted(false)
     setLlmResponse("")
     setIsLoading(false)
+    setStatusMessage("")
   }
 
   return (
@@ -87,6 +105,13 @@ export default function App() {
             </Button>
           )}
         </div>
+
+        {/* ステータスメッセージ表示 */}
+        {isLoading && statusMessage && (
+          <Card className="mb-6 p-4 bg-card/80 backdrop-blur border-shrine-border animate-fade-in">
+            <p className="text-center text-shrine-secondary font-medium">{statusMessage}</p>
+          </Card>
+        )}
 
         {/* LLM結果表示テキストボックス */}
         {isSubmitted && (
