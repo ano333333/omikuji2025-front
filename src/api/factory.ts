@@ -1,5 +1,6 @@
 import type { IOmikujiApi } from "./interface"
 import { OmikujiApi } from "./omikuji-api"
+import { OmikujiApiMock } from "./omikuji-api-mock"
 
 /**
  * 環境変数に基づいてOmikujiApiのインスタンスを生成するファクトリ
@@ -13,8 +14,7 @@ export class OmikujiApiFactory {
     const useMock = import.meta.env.VITE_USE_MOCK === "true"
 
     if (useMock) {
-      // TODO: モック実装を後で追加
-      throw new Error("Mock implementation not yet available")
+      return new OmikujiApiMock()
     }
 
     return new OmikujiApi()
