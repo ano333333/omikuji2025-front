@@ -3,6 +3,9 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Card } from "@/components/ui/card"
 import { MikoAnimation } from "@/components/miko-animation"
+import { OmikujiApiFactory } from "@/api"
+
+const omikujiApi = OmikujiApiFactory.create()
 
 export default function App() {
   const [userMessage, setUserMessage] = useState("")
@@ -17,14 +20,8 @@ export default function App() {
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/omikuji", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMessage }),
-      })
-
-      const data = await response.json()
-      setLlmResponse(data.fortune)
+      const response = await omikujiApi.getOmikuji({ message: userMessage })
+      setLlmResponse(response.fortune)
     } catch (error) {
       setLlmResponse("エラーが発生しました。もう一度お試しください。")
     } finally {
