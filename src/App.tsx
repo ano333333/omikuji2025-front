@@ -23,7 +23,7 @@ export default function App() {
 
         {/* 巫女さんのアニメーション枠 */}
         <Card className="mb-8 p-8 bg-card/80 backdrop-blur border-shrine-border">
-          <MikoAnimation />
+          <MikoAnimation imagePaths={stateMachine.getAnimationImages()} />
         </Card>
 
         {/* ユーザー入力テキストボックス */}

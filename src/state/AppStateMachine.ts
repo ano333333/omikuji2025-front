@@ -36,6 +36,9 @@ export interface State {
   shouldShowResult(context: StateContext): boolean
   getResultText(context: StateContext): string
 
+  // アニメーション画像
+  getAnimationImages(context: StateContext): string[]
+
   // ステート遷移メソッド
   submit(context: StateContext, stateMachine: AppStateMachine): Promise<void>
 }
@@ -87,6 +90,10 @@ export class InitialState implements State {
 
   getResultText(_context: StateContext): string {
     return ''
+  }
+
+  getAnimationImages(_context: StateContext): string[] {
+    return []
   }
 
   async submit(context: StateContext, stateMachine: AppStateMachine): Promise<void> {
@@ -171,6 +178,10 @@ export class WaitingState implements State {
     return '占い中...'
   }
 
+  getAnimationImages(_context: StateContext): string[] {
+    return []
+  }
+
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
     // 待機中は送信不可
   }
@@ -222,6 +233,10 @@ export class GeneratingState implements State {
 
   getResultText(_context: StateContext): string {
     return '占い中...'
+  }
+
+  getAnimationImages(_context: StateContext): string[] {
+    return ['/omikji-sagasu-1.png', '/omikuji-sagasu-2.png']
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
@@ -279,6 +294,10 @@ export class CompletedState implements State {
     return `【運勢】${this.fortuneResult.fortune}\n\n${this.fortuneResult.message}\n\n【アドバイス】\n${this.fortuneResult.advice}`
   }
 
+  getAnimationImages(_context: StateContext): string[] {
+    return []
+  }
+
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
     // 完了後は送信不可
   }
@@ -298,6 +317,7 @@ export interface StateMachine {
   getStatusMessage(): string
   shouldShowResult(): boolean
   getResultText(): string
+  getAnimationImages(): string[]
   submit(): Promise<void>
 }
 
@@ -362,6 +382,10 @@ export class AppStateMachine implements StateMachine {
 
   getResultText(): string {
     return this.currentState.getResultText(this.context)
+  }
+
+  getAnimationImages(): string[] {
+    return this.currentState.getAnimationImages(this.context)
   }
 
   async submit(): Promise<void> {
