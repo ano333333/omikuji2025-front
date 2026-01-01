@@ -93,7 +93,7 @@ export class InitialState implements State {
   }
 
   getAnimationImages(_context: StateContext): string[] {
-    return []
+    return ['/omikuji-input.png']
   }
 
   async submit(context: StateContext, stateMachine: AppStateMachine): Promise<void> {
@@ -179,7 +179,7 @@ export class WaitingState implements State {
   }
 
   getAnimationImages(_context: StateContext): string[] {
-    return []
+    return ['/omikuji-queue-1.png', '/omikuji-queue-2.png']
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
@@ -295,7 +295,7 @@ export class CompletedState implements State {
   }
 
   getAnimationImages(_context: StateContext): string[] {
-    return []
+    return ['/omikuji-good.png']
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
