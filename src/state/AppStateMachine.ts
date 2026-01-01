@@ -1,0 +1,394 @@
+import { OmikujiApiFactory, type ReservationStatusResponse } from "@/api"
+
+// ステートの種類を定義
+export type AppStateType = 'initial' | 'waiting' | 'generating' | 'completed'
+
+// ステートマシンのコンテキスト（共有データ）
+export interface StateContext {
+  userMessage: string
+  queuePosition: number | null
+  fortuneResult: { fortune: string; message: string; advice: string } | null
+  onStateChange: () => void
+}
+
+// 各ステートが実装すべき基底インターフェース
+export interface State {
+  readonly type: AppStateType
+
+  // ユーザー入力の管理
+  getUserMessage(context: StateContext): string
+  setUserMessage(context: StateContext, message: string): void
+
+  // ステート固有のデータ取得
+  getQueuePosition(context: StateContext): number | null
+  getFortuneResult(context: StateContext): { fortune: string; message: string; advice: string } | null
+
+  // UI表示制御
+  canSubmit(context: StateContext): boolean
+  isInputReadonly(context: StateContext): boolean
+  getButtonLabel(context: StateContext): string
+  shouldShowButton(context: StateContext): boolean
+
+  // ステータスメッセージ
+  getStatusMessage(context: StateContext): string
+
+  // 結果表示
+  shouldShowResult(context: StateContext): boolean
+  getResultText(context: StateContext): string
+
+  // ステート遷移メソッド
+  submit(context: StateContext, stateMachine: AppStateMachine): Promise<void>
+}
+
+// Initial State: ユーザー入力中
+export class InitialState implements State {
+  readonly type: AppStateType = 'initial'
+
+  getUserMessage(context: StateContext): string {
+    return context.userMessage
+  }
+
+  setUserMessage(context: StateContext, message: string): void {
+    context.userMessage = message
+    context.onStateChange()
+  }
+
+  getQueuePosition(_context: StateContext): number | null {
+    return null
+  }
+
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+    return null
+  }
+
+  canSubmit(context: StateContext): boolean {
+    return context.userMessage.trim().length > 0
+  }
+
+  isInputReadonly(_context: StateContext): boolean {
+    return false
+  }
+
+  getButtonLabel(_context: StateContext): string {
+    return 'おみくじを引く'
+  }
+
+  shouldShowButton(_context: StateContext): boolean {
+    return true
+  }
+
+  getStatusMessage(_context: StateContext): string {
+    return ''
+  }
+
+  shouldShowResult(_context: StateContext): boolean {
+    return false
+  }
+
+  getResultText(_context: StateContext): string {
+    return ''
+  }
+
+  async submit(context: StateContext, stateMachine: AppStateMachine): Promise<void> {
+    if (!this.canSubmit(context)) return
+
+    // waiting ステートに遷移
+    const waitingState = new WaitingState(0)
+    stateMachine.transitionTo(waitingState)
+
+    const omikujiApi = OmikujiApiFactory.create()
+
+    try {
+      const result = await omikujiApi.getOmikuji((status: ReservationStatusResponse) => {
+        switch (status.status) {
+          case "waiting":
+            stateMachine.updateQueuePosition(status.queue_position)
+            break
+          case "generating":
+            stateMachine.startGenerating()
+            break
+        }
+      })
+
+      stateMachine.complete({
+        fortune: result.fortune,
+        message: result.message,
+        advice: result.advice
+      })
+    } catch (error) {
+      console.error(error)
+    }
+  }
+}
+
+// Waiting State: キュー待ち
+export class WaitingState implements State {
+  readonly type: AppStateType = 'waiting'
+
+  constructor(private queuePosition: number) {}
+
+  getUserMessage(context: StateContext): string {
+    return context.userMessage
+  }
+
+  setUserMessage(_context: StateContext, _message: string): void {
+    // 待機中は入力不可
+  }
+
+  getQueuePosition(_context: StateContext): number | null {
+    return this.queuePosition
+  }
+
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+    return null
+  }
+
+  canSubmit(_context: StateContext): boolean {
+    return false
+  }
+
+  isInputReadonly(_context: StateContext): boolean {
+    return true
+  }
+
+  getButtonLabel(_context: StateContext): string {
+    return 'おみくじを引く'
+  }
+
+  shouldShowButton(_context: StateContext): boolean {
+    return false
+  }
+
+  getStatusMessage(_context: StateContext): string {
+    return `待ち人数: ${this.queuePosition}人`
+  }
+
+  shouldShowResult(_context: StateContext): boolean {
+    return true
+  }
+
+  getResultText(_context: StateContext): string {
+    return '占い中...'
+  }
+
+  async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
+    // 待機中は送信不可
+  }
+}
+
+// Generating State: おみくじ生成中
+export class GeneratingState implements State {
+  readonly type: AppStateType = 'generating'
+
+  getUserMessage(context: StateContext): string {
+    return context.userMessage
+  }
+
+  setUserMessage(_context: StateContext, _message: string): void {
+    // 生成中は入力不可
+  }
+
+  getQueuePosition(_context: StateContext): number | null {
+    return null
+  }
+
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+    return null
+  }
+
+  canSubmit(_context: StateContext): boolean {
+    return false
+  }
+
+  isInputReadonly(_context: StateContext): boolean {
+    return true
+  }
+
+  getButtonLabel(_context: StateContext): string {
+    return 'おみくじを引く'
+  }
+
+  shouldShowButton(_context: StateContext): boolean {
+    return false
+  }
+
+  getStatusMessage(_context: StateContext): string {
+    return 'おみくじを生成中...'
+  }
+
+  shouldShowResult(_context: StateContext): boolean {
+    return true
+  }
+
+  getResultText(_context: StateContext): string {
+    return '占い中...'
+  }
+
+  async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
+    // 生成中は送信不可
+  }
+}
+
+// Completed State: 結果表示
+export class CompletedState implements State {
+  readonly type: AppStateType = 'completed'
+
+  constructor(private fortuneResult: { fortune: string; message: string; advice: string }) {}
+
+  getUserMessage(context: StateContext): string {
+    return context.userMessage
+  }
+
+  setUserMessage(_context: StateContext, _message: string): void {
+    // 完了後は入力不可
+  }
+
+  getQueuePosition(_context: StateContext): number | null {
+    return null
+  }
+
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+    return this.fortuneResult
+  }
+
+  canSubmit(_context: StateContext): boolean {
+    return false
+  }
+
+  isInputReadonly(_context: StateContext): boolean {
+    return true
+  }
+
+  getButtonLabel(_context: StateContext): string {
+    return 'おみくじを引く'
+  }
+
+  shouldShowButton(_context: StateContext): boolean {
+    return false
+  }
+
+  getStatusMessage(_context: StateContext): string {
+    return ''
+  }
+
+  shouldShowResult(_context: StateContext): boolean {
+    return true
+  }
+
+  getResultText(_context: StateContext): string {
+    return `【運勢】${this.fortuneResult.fortune}\n\n${this.fortuneResult.message}\n\n【アドバイス】\n${this.fortuneResult.advice}`
+  }
+
+  async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
+    // 完了後は送信不可
+  }
+}
+
+// ステートマシンのメインインターフェース
+export interface StateMachine {
+  readonly type: AppStateType
+  getUserMessage(): string
+  setUserMessage(message: string): void
+  getQueuePosition(): number | null
+  getFortuneResult(): { fortune: string; message: string; advice: string } | null
+  canSubmit(): boolean
+  isInputReadonly(): boolean
+  getButtonLabel(): string
+  shouldShowButton(): boolean
+  getStatusMessage(): string
+  shouldShowResult(): boolean
+  getResultText(): string
+  submit(): Promise<void>
+}
+
+// AppStateMachine: ステートパターンを使った実装
+export class AppStateMachine implements StateMachine {
+  private currentState: State
+  private context: StateContext
+
+  constructor(onStateChange: () => void = () => {}) {
+    this.context = {
+      userMessage: '',
+      queuePosition: null,
+      fortuneResult: null,
+      onStateChange
+    }
+    this.currentState = new InitialState()
+  }
+
+  get type(): AppStateType {
+    return this.currentState.type
+  }
+
+  getUserMessage(): string {
+    return this.currentState.getUserMessage(this.context)
+  }
+
+  setUserMessage(message: string): void {
+    this.currentState.setUserMessage(this.context, message)
+  }
+
+  getQueuePosition(): number | null {
+    return this.currentState.getQueuePosition(this.context)
+  }
+
+  getFortuneResult(): { fortune: string; message: string; advice: string } | null {
+    return this.currentState.getFortuneResult(this.context)
+  }
+
+  canSubmit(): boolean {
+    return this.currentState.canSubmit(this.context)
+  }
+
+  isInputReadonly(): boolean {
+    return this.currentState.isInputReadonly(this.context)
+  }
+
+  getButtonLabel(): string {
+    return this.currentState.getButtonLabel(this.context)
+  }
+
+  shouldShowButton(): boolean {
+    return this.currentState.shouldShowButton(this.context)
+  }
+
+  getStatusMessage(): string {
+    return this.currentState.getStatusMessage(this.context)
+  }
+
+  shouldShowResult(): boolean {
+    return this.currentState.shouldShowResult(this.context)
+  }
+
+  getResultText(): string {
+    return this.currentState.getResultText(this.context)
+  }
+
+  async submit(): Promise<void> {
+    await this.currentState.submit(this.context, this)
+  }
+
+  // ステート遷移用のヘルパーメソッド（内部用）
+  transitionTo(newState: State): void {
+    this.currentState = newState
+    this.context.onStateChange()
+  }
+
+  updateQueuePosition(position: number): void {
+    this.currentState = new WaitingState(position)
+    this.context.queuePosition = position
+    this.context.onStateChange()
+  }
+
+  startGenerating(): void {
+    this.currentState = new GeneratingState()
+    this.context.queuePosition = null
+    this.context.onStateChange()
+  }
+
+  complete(result: { fortune: string; message: string; advice: string }): void {
+    this.currentState = new CompletedState(result)
+    this.context.fortuneResult = result
+    this.context.onStateChange()
+  }
+}

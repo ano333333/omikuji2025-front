@@ -3,55 +3,14 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Card } from "@/components/ui/card"
 import { MikoAnimation } from "@/components/miko-animation"
-import { OmikujiApiFactory, type ReservationStatusResponse } from "@/api"
-
-const omikujiApi = OmikujiApiFactory.create()
+import { AppStateMachine } from "@/state/AppStateMachine"
 
 export default function App() {
-  const [userMessage, setUserMessage] = useState("")
-  const [isSubmitted, setIsSubmitted] = useState(false)
-  const [llmResponse, setLlmResponse] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [statusMessage, setStatusMessage] = useState("")
+  const [, forceUpdate] = useState({})
+  const [stateMachine] = useState(() => new AppStateMachine(() => forceUpdate({})))
 
   const handleSubmit = async () => {
-    if (!userMessage.trim()) return
-
-    setIsSubmitted(true)
-    setIsLoading(true)
-    setStatusMessage("予約を作成中...")
-
-    try {
-      const result = await omikujiApi.getOmikuji((status: ReservationStatusResponse) => {
-        // ステータスに応じてメッセージを更新
-        switch (status.status) {
-          case "waiting":
-            setStatusMessage(`待ち人数: ${status.queue_position}人`)
-            break
-          case "generating":
-            setStatusMessage("おみくじを生成中...")
-            break
-        }
-      })
-
-      // 完了時に結果を表示
-      const fullResponse = `【運勢】${result.fortune}\n\n${result.message}\n\n【アドバイス】\n${result.advice}`
-      setLlmResponse(fullResponse)
-      setStatusMessage("")
-    } catch (error) {
-      setLlmResponse("エラーが発生しました。もう一度お試しください。")
-      setStatusMessage("")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleReset = () => {
-    setUserMessage("")
-    setIsSubmitted(false)
-    setLlmResponse("")
-    setIsLoading(false)
-    setStatusMessage("")
+    await stateMachine.submit()
   }
 
   return (
@@ -74,51 +33,42 @@ export default function App() {
           </label>
           <Textarea
             id="user-message"
-            value={userMessage}
-            onChange={(e) => setUserMessage(e.target.value)}
+            value={stateMachine.getUserMessage()}
+            onChange={(e) => stateMachine.setUserMessage(e.target.value)}
             placeholder="今年は健康に気をつけて、新しいことに挑戦したいです..."
             rows={4}
-            readOnly={isSubmitted}
+            readOnly={stateMachine.isInputReadonly()}
             className="resize-none bg-background/50 border-shrine-border focus:border-shrine-primary transition-colors"
           />
         </Card>
 
         {/* 送信ボタン */}
-        <div className="mb-6 text-center">
-          {!isSubmitted ? (
+        {stateMachine.shouldShowButton() && (
+          <div className="mb-6 text-center">
             <Button
               onClick={handleSubmit}
-              disabled={!userMessage.trim() || isLoading}
+              disabled={!stateMachine.canSubmit()}
               size="lg"
               className="bg-shrine-primary hover:bg-shrine-primary/90 text-white px-8 py-6 text-lg font-medium shadow-lg"
             >
-              おみくじを引く
+              {stateMachine.getButtonLabel()}
             </Button>
-          ) : (
-            <Button
-              onClick={handleReset}
-              variant="outline"
-              size="lg"
-              className="border-shrine-border hover:bg-shrine-accent/20 px-8 py-6 text-lg font-medium bg-transparent"
-            >
-              もう一度引く
-            </Button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* ステータスメッセージ表示 */}
-        {isLoading && statusMessage && (
+        {stateMachine.getStatusMessage() && (
           <Card className="mb-6 p-4 bg-card/80 backdrop-blur border-shrine-border animate-fade-in">
-            <p className="text-center text-shrine-secondary font-medium">{statusMessage}</p>
+            <p className="text-center text-shrine-secondary font-medium">{stateMachine.getStatusMessage()}</p>
           </Card>
         )}
 
         {/* LLM結果表示テキストボックス */}
-        {isSubmitted && (
+        {stateMachine.shouldShowResult() && (
           <Card className="p-6 bg-card/80 backdrop-blur border-shrine-border animate-fade-in">
             <label className="block text-sm font-medium mb-3 text-shrine-secondary">あなたの運勢</label>
             <Textarea
-              value={isLoading ? "占い中..." : llmResponse}
+              value={stateMachine.getResultText()}
               readOnly
               rows={8}
               className="resize-none bg-background/50 border-shrine-border text-foreground font-medium"
