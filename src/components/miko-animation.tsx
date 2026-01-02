@@ -41,11 +41,11 @@ export function MikoAnimation({ imagePaths = [] }: MikoAnimationProps) {
 
   return (
     <div className="relative w-full h-64 flex items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-shrine-accent/30 to-shrine-light/50">
-      <div className="relative w-full h-full flex items-center justify-center">
+      <div className="relative w-full h-full flex items-center justify-center px-4">
         <img
           src={imagePaths[currentIndex]}
           alt={`アニメーション ${currentIndex + 1}`}
-          className="max-w-64 max-h-64 object-contain"
+          className="max-w-full max-h-full object-contain"
         />
       </div>
 
