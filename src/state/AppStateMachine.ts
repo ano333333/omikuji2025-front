@@ -374,7 +374,7 @@ export class ErrorState implements State {
   }
 
   getAnimationImages(_context: StateContext): string[] {
-    return ['/omikuji-input.png']
+    return ['/omikuji-error.png']
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
