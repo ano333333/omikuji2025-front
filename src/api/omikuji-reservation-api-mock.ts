@@ -74,8 +74,8 @@ export class OmikujiReservationApiMock implements IOmikujiApi {
         data.status = "completed"
         data.result = {
           fortune: "大吉",
-          message: "新年あけましておめでとうございます！\n今年は素晴らしい一年になるでしょう。",
-          advice: "積極的に行動することで、さらなる幸運を引き寄せます。新しいことに挑戦する勇気を持ってください。",
+          message: "新年あけましておめでとうございます！\n今年は素晴らしい一年になるでしょう。\n\n積極的に行動することで、さらなる幸運を引き寄せます。新しいことに挑戦する勇気を持ってください。",
+          face: 5,
           created_at: new Date().toISOString(),
         }
       }

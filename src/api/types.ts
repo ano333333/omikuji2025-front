@@ -20,7 +20,7 @@ export interface ReservationStatusCompleted {
   result: {
     fortune: string
     message: string
-    advice: string
+    face: number
     created_at: string
   }
 }
@@ -40,6 +40,6 @@ export type ReservationStatusResponse =
 export interface OmikujiResult {
   fortune: string
   message: string
-  advice: string
+  face: number
   created_at: string
 }
