@@ -20,6 +20,9 @@ export class OmikujiReservationApi implements IOmikujiApi {
     })
 
     if (!response.ok) {
+      if (response.status === 500) {
+        throw new Error("SERVER_ERROR_500")
+      }
       throw new Error("予約の作成に失敗しました")
     }
 
@@ -32,6 +35,9 @@ export class OmikujiReservationApi implements IOmikujiApi {
     })
 
     if (!response.ok) {
+      if (response.status === 500) {
+        throw new Error("SERVER_ERROR_500")
+      }
       if (response.status === 404) {
         throw new Error("予約が見つかりません")
       }

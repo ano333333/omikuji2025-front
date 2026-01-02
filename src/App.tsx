@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { RotateCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Card } from "@/components/ui/card"
@@ -20,6 +21,21 @@ export default function App() {
           <h1 className="text-4xl font-bold text-shrine-primary mb-2 font-serif">新年おみくじ</h1>
           <p className="text-muted-foreground">AIが占うあなたの運勢</p>
         </div>
+
+        {/* エラー時のリロードボタン */}
+        {stateMachine.type === 'error' && (
+          <div className="mb-6 text-center">
+            <Button
+              onClick={() => stateMachine.reset()}
+              variant="destructive"
+              size="lg"
+              className="shadow-lg"
+            >
+              <RotateCw className="mr-2 h-5 w-5" />
+              最初からやり直す
+            </Button>
+          </div>
+        )}
 
         {/* 巫女さんのアニメーション枠 */}
         <Card className="mb-8 p-8 bg-card/80 backdrop-blur border-shrine-border">

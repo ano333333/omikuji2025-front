@@ -1,13 +1,14 @@
 import { OmikujiApiFactory, type ReservationStatusResponse } from "@/api"
 
 // ステートの種類を定義
-export type AppStateType = 'initial' | 'waiting' | 'generating' | 'completed'
+export type AppStateType = 'initial' | 'waiting' | 'generating' | 'completed' | 'error'
 
 // ステートマシンのコンテキスト（共有データ）
 export interface StateContext {
   userMessage: string
   queuePosition: number | null
   fortuneResult: { fortune: string; message: string; face: number } | null
+  errorMessage: string | null
   onStateChange: () => void
 }
 
@@ -123,7 +124,11 @@ export class InitialState implements State {
         face: result.face
       })
     } catch (error) {
-      console.error(error)
+      if (error instanceof Error && error.message === "SERVER_ERROR_500") {
+        stateMachine.handleError("サーバーエラーが発生しました。もう一度お試しください。")
+      } else {
+        console.error(error)
+      }
     }
   }
 }
@@ -315,6 +320,68 @@ export class CompletedState implements State {
   }
 }
 
+// Error State: エラー発生時
+export class ErrorState implements State {
+  readonly type: AppStateType = 'error'
+  private errorMessage: string
+
+  constructor(errorMessage: string) {
+    this.errorMessage = errorMessage
+  }
+
+  getUserMessage(context: StateContext): string {
+    return context.userMessage
+  }
+
+  setUserMessage(_context: StateContext, _message: string): void {
+    // エラー時は入力不可
+  }
+
+  getQueuePosition(_context: StateContext): number | null {
+    return null
+  }
+
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; face: number } | null {
+    return null
+  }
+
+  canSubmit(_context: StateContext): boolean {
+    return false
+  }
+
+  isInputReadonly(_context: StateContext): boolean {
+    return true
+  }
+
+  getButtonLabel(_context: StateContext): string {
+    return 'おみくじを引く'
+  }
+
+  shouldShowButton(_context: StateContext): boolean {
+    return false
+  }
+
+  getStatusMessage(_context: StateContext): string {
+    return this.errorMessage
+  }
+
+  shouldShowResult(_context: StateContext): boolean {
+    return false
+  }
+
+  getResultText(_context: StateContext): string {
+    return ''
+  }
+
+  getAnimationImages(_context: StateContext): string[] {
+    return ['/omikuji-input.png']
+  }
+
+  async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
+    // エラー時は送信不可
+  }
+}
+
 // ステートマシンのメインインターフェース
 export interface StateMachine {
   readonly type: AppStateType
@@ -343,6 +410,7 @@ export class AppStateMachine implements StateMachine {
       userMessage: '',
       queuePosition: null,
       fortuneResult: null,
+      errorMessage: null,
       onStateChange
     }
     this.currentState = new InitialState()
@@ -425,6 +493,24 @@ export class AppStateMachine implements StateMachine {
   complete(result: { fortune: string; message: string; face: number }): void {
     this.currentState = new CompletedState(result)
     this.context.fortuneResult = result
+    this.context.onStateChange()
+  }
+
+  handleError(errorMessage: string): void {
+    this.currentState = new ErrorState(errorMessage)
+    this.context.errorMessage = errorMessage
+    this.context.onStateChange()
+  }
+
+  reset(): void {
+    // コンテキストをリセット
+    this.context.userMessage = ''
+    this.context.queuePosition = null
+    this.context.fortuneResult = null
+    this.context.errorMessage = null
+
+    // 初期状態に遷移
+    this.currentState = new InitialState()
     this.context.onStateChange()
   }
 }
