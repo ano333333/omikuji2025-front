@@ -7,7 +7,7 @@ export type AppStateType = 'initial' | 'waiting' | 'generating' | 'completed'
 export interface StateContext {
   userMessage: string
   queuePosition: number | null
-  fortuneResult: { fortune: string; message: string; advice: string } | null
+  fortuneResult: { fortune: string; message: string; face: number } | null
   onStateChange: () => void
 }
 
@@ -21,7 +21,7 @@ export interface State {
 
   // ステート固有のデータ取得
   getQueuePosition(context: StateContext): number | null
-  getFortuneResult(context: StateContext): { fortune: string; message: string; advice: string } | null
+  getFortuneResult(context: StateContext): { fortune: string; message: string; face: number } | null
 
   // UI表示制御
   canSubmit(context: StateContext): boolean
@@ -60,7 +60,7 @@ export class InitialState implements State {
     return null
   }
 
-  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; face: number } | null {
     return null
   }
 
@@ -120,7 +120,7 @@ export class InitialState implements State {
       stateMachine.complete({
         fortune: result.fortune,
         message: result.message,
-        advice: result.advice
+        face: result.face
       })
     } catch (error) {
       console.error(error)
@@ -131,8 +131,11 @@ export class InitialState implements State {
 // Waiting State: キュー待ち
 export class WaitingState implements State {
   readonly type: AppStateType = 'waiting'
+  private queuePosition: number
 
-  constructor(private queuePosition: number) {}
+  constructor(queuePosition: number) {
+    this.queuePosition = queuePosition
+  }
 
   getUserMessage(context: StateContext): string {
     return context.userMessage
@@ -146,7 +149,7 @@ export class WaitingState implements State {
     return this.queuePosition
   }
 
-  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; face: number } | null {
     return null
   }
 
@@ -203,7 +206,7 @@ export class GeneratingState implements State {
     return null
   }
 
-  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; face: number } | null {
     return null
   }
 
@@ -247,8 +250,11 @@ export class GeneratingState implements State {
 // Completed State: 結果表示
 export class CompletedState implements State {
   readonly type: AppStateType = 'completed'
+  private fortuneResult: { fortune: string; message: string; face: number }
 
-  constructor(private fortuneResult: { fortune: string; message: string; advice: string }) {}
+  constructor(fortuneResult: { fortune: string; message: string; face: number }) {
+    this.fortuneResult = fortuneResult
+  }
 
   getUserMessage(context: StateContext): string {
     return context.userMessage
@@ -262,7 +268,7 @@ export class CompletedState implements State {
     return null
   }
 
-  getFortuneResult(_context: StateContext): { fortune: string; message: string; advice: string } | null {
+  getFortuneResult(_context: StateContext): { fortune: string; message: string; face: number } | null {
     return this.fortuneResult
   }
 
@@ -291,10 +297,16 @@ export class CompletedState implements State {
   }
 
   getResultText(_context: StateContext): string {
-    return `【運勢】${this.fortuneResult.fortune}\n\n${this.fortuneResult.message}\n\n【アドバイス】\n${this.fortuneResult.advice}`
+    return `【運勢】${this.fortuneResult.fortune}\n\n${this.fortuneResult.message}`
   }
 
   getAnimationImages(_context: StateContext): string[] {
+    // face値（0-5）に基づいて画像を切り分け
+    // 一旦、0~5全てでgoodを表示
+    const faceValue = this.fortuneResult.face
+    if (faceValue >= 0 && faceValue <= 5) {
+      return ['/omikuji-good.png']
+    }
     return ['/omikuji-good.png']
   }
 
@@ -309,7 +321,7 @@ export interface StateMachine {
   getUserMessage(): string
   setUserMessage(message: string): void
   getQueuePosition(): number | null
-  getFortuneResult(): { fortune: string; message: string; advice: string } | null
+  getFortuneResult(): { fortune: string; message: string; face: number } | null
   canSubmit(): boolean
   isInputReadonly(): boolean
   getButtonLabel(): string
@@ -352,7 +364,7 @@ export class AppStateMachine implements StateMachine {
     return this.currentState.getQueuePosition(this.context)
   }
 
-  getFortuneResult(): { fortune: string; message: string; advice: string } | null {
+  getFortuneResult(): { fortune: string; message: string; face: number } | null {
     return this.currentState.getFortuneResult(this.context)
   }
 
@@ -410,7 +422,7 @@ export class AppStateMachine implements StateMachine {
     this.context.onStateChange()
   }
 
-  complete(result: { fortune: string; message: string; advice: string }): void {
+  complete(result: { fortune: string; message: string; face: number }): void {
     this.currentState = new CompletedState(result)
     this.context.fortuneResult = result
     this.context.onStateChange()
