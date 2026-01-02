@@ -40,7 +40,7 @@ export function MikoAnimation({ imagePaths = [] }: MikoAnimationProps) {
   }
 
   return (
-    <div className="relative w-full h-64 flex items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-shrine-accent/30 to-shrine-light/50">
+    <div className="relative w-full h-64 flex items-center justify-center overflow-hidden rounded-lg">
       <div className="relative w-full h-full flex items-center justify-center px-4">
         <img
           src={imagePaths[currentIndex]}
@@ -48,11 +48,6 @@ export function MikoAnimation({ imagePaths = [] }: MikoAnimationProps) {
           className="max-w-full max-h-full object-contain"
         />
       </div>
-
-      {/* デコレーション */}
-      <div className="absolute top-4 left-4 text-2xl animate-float">✨</div>
-      <div className="absolute bottom-4 right-4 text-2xl animate-float animation-delay-1000">🌸</div>
-      <div className="absolute top-4 right-8 text-2xl animate-float animation-delay-500">⛩️</div>
     </div>
   )
 }
