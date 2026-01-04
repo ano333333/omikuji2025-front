@@ -21,8 +21,8 @@ export default function App() {
           <h1 className="text-4xl font-bold text-shrine-primary mb-2 font-serif">新年おみくじ</h1>
         </div>
 
-        {/* エラー時のリロードボタン */}
-        {stateMachine.type === 'error' && (
+        {/* リセットボタン */}
+        {stateMachine.shouldShowResetButton() && (
           <div className="mb-6 text-center">
             <Button
               onClick={() => stateMachine.reset()}

@@ -30,6 +30,7 @@ export interface State {
   isInputReadonly(context: StateContext): boolean
   getButtonLabel(context: StateContext): string
   shouldShowButton(context: StateContext): boolean
+  shouldShowResetButton(context: StateContext): boolean
 
   // ステータスメッセージ
   getStatusMessage(context: StateContext): string
@@ -82,6 +83,10 @@ export class InitialState implements State {
     return true
   }
 
+  shouldShowResetButton(_context: StateContext): boolean {
+    return false
+  }
+
   getStatusMessage(_context: StateContext): string {
     return ''
   }
@@ -113,6 +118,10 @@ export class InitialState implements State {
   async submit(context: StateContext, stateMachine: AppStateMachine): Promise<void> {
     if (!this.canSubmit(context)) return
 
+    // リクエストIDを生成して設定
+    const requestId = stateMachine.generateRequestId()
+    stateMachine.setCurrentRequestId(requestId)
+
     // waiting ステートに遷移
     const waitingState = new WaitingState(0)
     stateMachine.transitionTo(waitingState)
@@ -123,10 +132,10 @@ export class InitialState implements State {
       const result = await omikujiApi.getOmikuji((status: ReservationStatusResponse) => {
         switch (status.status) {
           case "waiting":
-            stateMachine.updateQueuePosition(status.queue_position)
+            stateMachine.updateQueuePosition(status.queue_position, requestId)
             break
           case "generating":
-            stateMachine.startGenerating()
+            stateMachine.startGenerating(requestId)
             break
         }
       })
@@ -135,10 +144,10 @@ export class InitialState implements State {
         fortune: result.fortune,
         message: result.message,
         face: result.face
-      })
+      }, requestId)
     } catch (error) {
       if (error instanceof Error && error.message === "SERVER_ERROR_500") {
-        stateMachine.handleError("サーバーエラーが発生しました。もう一度お試しください。")
+        stateMachine.handleError("サーバーエラーが発生しました。もう一度お試しください。", requestId)
       } else {
         console.error(error)
       }
@@ -185,6 +194,10 @@ export class WaitingState implements State {
 
   shouldShowButton(_context: StateContext): boolean {
     return false
+  }
+
+  shouldShowResetButton(_context: StateContext): boolean {
+    return true
   }
 
   getStatusMessage(_context: StateContext): string {
@@ -251,6 +264,10 @@ export class GeneratingState implements State {
 
   shouldShowButton(_context: StateContext): boolean {
     return false
+  }
+
+  shouldShowResetButton(_context: StateContext): boolean {
+    return true
   }
 
   getStatusMessage(_context: StateContext): string {
@@ -322,6 +339,10 @@ export class CompletedState implements State {
 
   shouldShowButton(_context: StateContext): boolean {
     return false
+  }
+
+  shouldShowResetButton(_context: StateContext): boolean {
+    return true
   }
 
   getStatusMessage(_context: StateContext): string {
@@ -403,6 +424,10 @@ export class ErrorState implements State {
     return false
   }
 
+  shouldShowResetButton(_context: StateContext): boolean {
+    return true
+  }
+
   getStatusMessage(_context: StateContext): string {
     return this.errorMessage
   }
@@ -435,6 +460,7 @@ export interface StateMachine {
   isInputReadonly(): boolean
   getButtonLabel(): string
   shouldShowButton(): boolean
+  shouldShowResetButton(): boolean
   getStatusMessage(): string
   shouldShowResult(): boolean
   getResultText(): string
@@ -446,6 +472,7 @@ export interface StateMachine {
 export class AppStateMachine implements StateMachine {
   private currentState: State
   private context: StateContext
+  private currentRequestId: string | null = null
 
   constructor(onStateChange: () => void = () => {}) {
     this.context = {
@@ -494,6 +521,10 @@ export class AppStateMachine implements StateMachine {
     return this.currentState.shouldShowButton(this.context)
   }
 
+  shouldShowResetButton(): boolean {
+    return this.currentState.shouldShowResetButton(this.context)
+  }
+
   getStatusMessage(): string {
     return this.currentState.getStatusMessage(this.context)
   }
@@ -520,31 +551,50 @@ export class AppStateMachine implements StateMachine {
     this.context.onStateChange()
   }
 
-  updateQueuePosition(position: number): void {
+  updateQueuePosition(position: number, requestId: string): void {
+    // リクエストIDが一致しない場合は無視
+    if (this.currentRequestId !== requestId) {
+      return
+    }
     this.currentState = new WaitingState(position)
     this.context.queuePosition = position
     this.context.onStateChange()
   }
 
-  startGenerating(): void {
+  startGenerating(requestId: string): void {
+    // リクエストIDが一致しない場合は無視
+    if (this.currentRequestId !== requestId) {
+      return
+    }
     this.currentState = new GeneratingState()
     this.context.queuePosition = null
     this.context.onStateChange()
   }
 
-  complete(result: { fortune: string; message: string; face: number }): void {
+  complete(result: { fortune: string; message: string; face: number }, requestId: string): void {
+    // リクエストIDが一致しない場合は無視
+    if (this.currentRequestId !== requestId) {
+      return
+    }
     this.currentState = new CompletedState(result)
     this.context.fortuneResult = result
     this.context.onStateChange()
   }
 
-  handleError(errorMessage: string): void {
+  handleError(errorMessage: string, requestId: string): void {
+    // リクエストIDが一致しない場合は無視
+    if (this.currentRequestId !== requestId) {
+      return
+    }
     this.currentState = new ErrorState(errorMessage)
     this.context.errorMessage = errorMessage
     this.context.onStateChange()
   }
 
   reset(): void {
+    // リクエストIDをクリア（これ以降の古いレスポンスは無視される）
+    this.currentRequestId = null
+
     // コンテキストをリセット
     this.context.userMessage = ''
     this.context.queuePosition = null
@@ -554,5 +604,15 @@ export class AppStateMachine implements StateMachine {
     // 初期状態に遷移
     this.currentState = new InitialState()
     this.context.onStateChange()
+  }
+
+  // リクエストIDを生成（内部用）
+  generateRequestId(): string {
+    return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
+  }
+
+  // リクエストIDを設定（内部用）
+  setCurrentRequestId(requestId: string): void {
+    this.currentRequestId = requestId
   }
 }
