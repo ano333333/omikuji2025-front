@@ -7,6 +7,12 @@ interface MikoAnimationProps {
 export function MikoAnimation({ imagePaths = [] }: MikoAnimationProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
 
+  // 画像パスをBASE_URLとassets/を付与して変換
+  const getImageUrl = (path: string): string => {
+    const baseUrl = import.meta.env.VITE_BASE_URL
+    return baseUrl !== '/' ? `${baseUrl}/${path}` : path
+  }
+
   useEffect(() => {
     if (!imagePaths || imagePaths.length === 0) return
 
@@ -43,7 +49,7 @@ export function MikoAnimation({ imagePaths = [] }: MikoAnimationProps) {
     <div className="relative w-full h-64 flex items-center justify-center overflow-hidden rounded-lg">
       <div className="relative w-full h-full flex items-center justify-center px-4">
         <img
-          src={imagePaths[currentIndex]}
+          src={getImageUrl(imagePaths[currentIndex])}
           alt={`アニメーション ${currentIndex + 1}`}
           className="max-w-full max-h-full object-contain"
         />

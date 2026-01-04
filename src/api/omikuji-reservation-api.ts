@@ -12,7 +12,9 @@ export class OmikujiReservationApi implements IOmikujiApi {
   private readonly pollingInterval = 2000 // 2秒間隔
 
   async createReservation(): Promise<ReservationCreateResponse> {
-    const response = await fetch("/api/reservation", {
+    const baseUrl = import.meta.env.BASE_URL
+    const url = `${baseUrl}api/reservation`.replace(/([^:]\/)\/+/g, "$1")
+    const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -30,7 +32,9 @@ export class OmikujiReservationApi implements IOmikujiApi {
   }
 
   async getReservationStatus(uuid: string): Promise<ReservationStatusResponse> {
-    const response = await fetch(`/reservation/${uuid}`, {
+    const baseUrl = import.meta.env.BASE_URL
+    const url = `${baseUrl}reservation/${uuid}`.replace(/([^:]\/)\/+/g, "$1")
+    const response = await fetch(url, {
       method: "GET",
     })
 
