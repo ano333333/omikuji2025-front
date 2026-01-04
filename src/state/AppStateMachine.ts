@@ -95,7 +95,19 @@ export class InitialState implements State {
   }
 
   getAnimationImages(_context: StateContext): string | AnimationConfig {
-    return '/omikuji-input.png'
+    return {
+      states: [
+        { path: '/omikuji-input-0.png', seconds: 4 },
+        { path: '/omikuji-input-1.png', seconds: 0.25 },
+        { path: '/omikuji-input-2.png', seconds: 2 }
+      ],
+      transitions: [
+        { source: 0, target: 1, prob: 0.9 },
+        { source: 0, target: 2, prob: 0.1 },
+        { source: 1, target: 0, prob: 1 },
+        { source: 2, target: 0, prob: 1 }
+      ]
+    }
   }
 
   async submit(context: StateContext, stateMachine: AppStateMachine): Promise<void> {
