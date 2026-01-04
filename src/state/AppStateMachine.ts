@@ -307,12 +307,23 @@ export class CompletedState implements State {
 
   getAnimationImages(_context: StateContext): string[] {
     // face値（0-5）に基づいて画像を切り分け
-    // 一旦、0~5全てでgoodを表示
     const faceValue = this.fortuneResult.face
-    if (faceValue >= 0 && faceValue <= 5) {
-      return ['/omikuji-good.png']
+    switch (faceValue) {
+      case 0:
+        return ['/omikuji-good.png']
+      case 1:
+        return ['/omikuji-sad.png']
+      case 2:
+        return ['/omikuji-ikaku.png']
+      case 3:
+        return ['/omikuji-hatena.png']
+      case 4:
+        return ['/omikuji-okane.png']
+      case 5:
+        return ['/omikuji-tere.png']
+      default:
+        return ['/omikuji-good.png']
     }
-    return ['/omikuji-good.png']
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
