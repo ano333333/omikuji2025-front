@@ -74,7 +74,7 @@ export class InitialState implements State {
   }
 
   getButtonLabel(_context: StateContext): string {
-    return 'おみくじを引く'
+    return '占ってもらう'
   }
 
   shouldShowButton(_context: StateContext): boolean {
@@ -167,7 +167,7 @@ export class WaitingState implements State {
   }
 
   getButtonLabel(_context: StateContext): string {
-    return 'おみくじを引く'
+    return '占ってもらう'
   }
 
   shouldShowButton(_context: StateContext): boolean {
@@ -224,7 +224,7 @@ export class GeneratingState implements State {
   }
 
   getButtonLabel(_context: StateContext): string {
-    return 'おみくじを引く'
+    return '占ってもらう'
   }
 
   shouldShowButton(_context: StateContext): boolean {
@@ -286,7 +286,7 @@ export class CompletedState implements State {
   }
 
   getButtonLabel(_context: StateContext): string {
-    return 'おみくじを引く'
+    return '占ってもらう'
   }
 
   shouldShowButton(_context: StateContext): boolean {
@@ -365,7 +365,7 @@ export class ErrorState implements State {
   }
 
   getButtonLabel(_context: StateContext): string {
-    return 'おみくじを引く'
+    return '占ってもらう'
   }
 
   shouldShowButton(_context: StateContext): boolean {

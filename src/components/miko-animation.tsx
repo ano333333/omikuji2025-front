@@ -10,7 +10,7 @@ export function MikoAnimation({ imagePaths = [] }: MikoAnimationProps) {
   // 画像パスをBASE_URLとassets/を付与して変換
   const getImageUrl = (path: string): string => {
     const baseUrl = import.meta.env.VITE_BASE_URL
-    return baseUrl !== '/' ? `${baseUrl}/${path}` : path
+    return baseUrl ? `${baseUrl}/${path}` : path
   }
 
   useEffect(() => {

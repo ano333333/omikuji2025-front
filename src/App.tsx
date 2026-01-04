@@ -19,7 +19,6 @@ export default function App() {
       <div className="container mx-auto px-4 py-12 max-w-3xl">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-shrine-primary mb-2 font-serif">新年おみくじ</h1>
-          <p className="text-muted-foreground">AIが占うあなたの運勢</p>
         </div>
 
         {/* エラー時のリロードボタン */}
@@ -45,13 +44,13 @@ export default function App() {
         {/* ユーザー入力テキストボックス */}
         <Card className="mb-6 p-6 bg-card/80 backdrop-blur border-shrine-border">
           <label htmlFor="user-message" className="block text-sm font-medium mb-3 text-shrine-secondary">
-            新年の抱負やメッセージを入力してください
+            話しかけてみましょう
           </label>
           <Textarea
             id="user-message"
             value={stateMachine.getUserMessage()}
             onChange={(e) => stateMachine.setUserMessage(e.target.value)}
-            placeholder="今年は健康に気をつけて、新しいことに挑戦したいです..."
+            placeholder="大吉出ますように😃！"
             rows={4}
             readOnly={stateMachine.isInputReadonly()}
             className="resize-none bg-background/50 border-shrine-border focus:border-shrine-primary transition-colors"
