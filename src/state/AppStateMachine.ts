@@ -1,4 +1,5 @@
 import { OmikujiApiFactory, type ReservationStatusResponse } from "@/api"
+import type { AnimationConfig } from "@/components/miko-animation"
 
 // ステートの種類を定義
 export type AppStateType = 'initial' | 'waiting' | 'generating' | 'completed' | 'error'
@@ -38,7 +39,7 @@ export interface State {
   getResultText(context: StateContext): string
 
   // アニメーション画像
-  getAnimationImages(context: StateContext): string[]
+  getAnimationImages(context: StateContext): string | AnimationConfig
 
   // ステート遷移メソッド
   submit(context: StateContext, stateMachine: AppStateMachine): Promise<void>
@@ -93,8 +94,8 @@ export class InitialState implements State {
     return ''
   }
 
-  getAnimationImages(_context: StateContext): string[] {
-    return ['/omikuji-input.png']
+  getAnimationImages(_context: StateContext): string | AnimationConfig {
+    return '/omikuji-input.png'
   }
 
   async submit(context: StateContext, stateMachine: AppStateMachine): Promise<void> {
@@ -186,8 +187,17 @@ export class WaitingState implements State {
     return '占い中...'
   }
 
-  getAnimationImages(_context: StateContext): string[] {
-    return ['/omikuji-queue-1.png', '/omikuji-queue-2.png']
+  getAnimationImages(_context: StateContext): string | AnimationConfig {
+    return {
+      states: [
+        { path: '/omikuji-queue-1.png', seconds: 1 },
+        { path: '/omikuji-queue-2.png', seconds: 1 }
+      ],
+      transitions: [
+        { source: 0, target: 1, prob: 1 },
+        { source: 1, target: 0, prob: 1 }
+      ]
+    }
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
@@ -243,8 +253,17 @@ export class GeneratingState implements State {
     return '占い中...'
   }
 
-  getAnimationImages(_context: StateContext): string[] {
-    return ['/omikji-sagasu-1.png', '/omikuji-sagasu-2.png']
+  getAnimationImages(_context: StateContext): string | AnimationConfig {
+    return {
+      states: [
+        { path: '/omikuji-sagasu-1.png', seconds: 1 },
+        { path: '/omikuji-sagasu-2.png', seconds: 1 }
+      ],
+      transitions: [
+        { source: 0, target: 1, prob: 1 },
+        { source: 1, target: 0, prob: 1 }
+      ]
+    }
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
@@ -305,24 +324,24 @@ export class CompletedState implements State {
     return `【運勢】${this.fortuneResult.fortune}\n\n${this.fortuneResult.message}`
   }
 
-  getAnimationImages(_context: StateContext): string[] {
+  getAnimationImages(_context: StateContext): string | AnimationConfig {
     // face値（0-5）に基づいて画像を切り分け
     const faceValue = this.fortuneResult.face
     switch (faceValue) {
       case 0:
-        return ['/omikuji-good.png']
+        return '/omikuji-good.png'
       case 1:
-        return ['/omikuji-sad.png']
+        return '/omikuji-sad.png'
       case 2:
-        return ['/omikuji-ikaku.png']
+        return '/omikuji-ikaku.png'
       case 3:
-        return ['/omikuji-hatena.png']
+        return '/omikuji-hatena.png'
       case 4:
-        return ['/omikuji-okane.png']
+        return '/omikuji-okane.png'
       case 5:
-        return ['/omikuji-tere.png']
+        return '/omikuji-tere.png'
       default:
-        return ['/omikuji-good.png']
+        return '/omikuji-good.png'
     }
   }
 
@@ -384,8 +403,8 @@ export class ErrorState implements State {
     return ''
   }
 
-  getAnimationImages(_context: StateContext): string[] {
-    return ['/omikuji-error.png']
+  getAnimationImages(_context: StateContext): string | AnimationConfig {
+    return '/omikuji-error.png'
   }
 
   async submit(_context: StateContext, _stateMachine: AppStateMachine): Promise<void> {
@@ -407,7 +426,7 @@ export interface StateMachine {
   getStatusMessage(): string
   shouldShowResult(): boolean
   getResultText(): string
-  getAnimationImages(): string[]
+  getAnimationImages(): string | AnimationConfig
   submit(): Promise<void>
 }
 
@@ -475,7 +494,7 @@ export class AppStateMachine implements StateMachine {
     return this.currentState.getResultText(this.context)
   }
 
-  getAnimationImages(): string[] {
+  getAnimationImages(): string | AnimationConfig {
     return this.currentState.getAnimationImages(this.context)
   }
 
