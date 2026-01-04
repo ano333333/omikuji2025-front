@@ -42,7 +42,7 @@ export class OmikujiReservationApi implements IOmikujiApi {
 
   async getReservationStatus(uuid: string): Promise<ReservationStatusResponse> {
     const baseUrl = import.meta.env.BASE_URL
-    const url = `${baseUrl}reservation/${uuid}`.replace(/([^:]\/)\/+/g, "$1")
+    const url = `${baseUrl}api/reservation/${uuid}`.replace(/([^:]\/)\/+/g, "$1")
     const response = await fetch(url, {
       method: "GET",
     })
