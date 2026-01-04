@@ -52,9 +52,15 @@ export default function App() {
             onChange={(e) => stateMachine.setUserMessage(e.target.value)}
             placeholder="大吉出ますように😃！"
             rows={4}
+            maxLength={64}
             readOnly={stateMachine.isInputReadonly()}
             className="resize-none bg-background/50 border-shrine-border focus:border-shrine-primary transition-colors"
           />
+          <div className="mt-2 text-right">
+            <span className={`text-xs ${stateMachine.getUserMessage().length >= 64 ? 'text-destructive' : 'text-shrine-secondary'}`}>
+              {stateMachine.getUserMessage().length}/64文字
+            </span>
+          </div>
         </Card>
 
         {/* 送信ボタン */}
