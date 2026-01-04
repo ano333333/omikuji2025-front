@@ -86,7 +86,7 @@ export class InitialState implements State {
     const omikujiApi = OmikujiApiFactory.create()
 
     try {
-      const result = await omikujiApi.getOmikuji((status: ReservationStatusResponse) => {
+      const result = await omikujiApi.getOmikuji(context.userMessage, (status: ReservationStatusResponse) => {
         switch (status.status) {
           case "waiting":
             stateMachine.updateQueuePosition(status.queue_position, requestId)

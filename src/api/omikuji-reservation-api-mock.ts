@@ -28,7 +28,7 @@ export class OmikujiReservationApiMock implements IOmikujiApi {
     }
   >()
 
-  async createReservation(): Promise<ReservationCreateResponse> {
+  async createReservation(_userInput: string): Promise<ReservationCreateResponse> {
     // UUIDを生成（簡易版）
     const uuid = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
 
@@ -108,10 +108,11 @@ export class OmikujiReservationApiMock implements IOmikujiApi {
   }
 
   async getOmikuji(
+    userInput: string,
     onStatusChange?: (status: ReservationStatusResponse) => void
   ): Promise<OmikujiResult> {
     // 1. 予約を作成
-    const { uuid } = await this.createReservation()
+    const { uuid } = await this.createReservation(userInput)
 
     // 2. ポーリングで状態を確認
     return new Promise((resolve, reject) => {

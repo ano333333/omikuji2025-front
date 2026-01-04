@@ -11,7 +11,7 @@ import type {
 export class OmikujiReservationApi implements IOmikujiApi {
   private readonly pollingInterval = 2000 // 2秒間隔
 
-  async createReservation(): Promise<ReservationCreateResponse> {
+  async createReservation(userInput: string): Promise<ReservationCreateResponse> {
     const baseUrl = import.meta.env.BASE_URL
     const url = `${baseUrl}api/reservation`.replace(/([^:]\/)\/+/g, "$1")
     const response = await fetch(url, {
@@ -19,6 +19,9 @@ export class OmikujiReservationApi implements IOmikujiApi {
       headers: {
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({
+        user_input: userInput,
+      }),
     })
 
     if (!response.ok) {
@@ -59,10 +62,11 @@ export class OmikujiReservationApi implements IOmikujiApi {
   }
 
   async getOmikuji(
+    userInput: string,
     onStatusChange?: (status: ReservationStatusResponse) => void
   ): Promise<OmikujiResult> {
     // 1. 予約を作成
-    const { uuid } = await this.createReservation()
+    const { uuid } = await this.createReservation(userInput)
 
     // 2. ポーリングで状態を確認
     return new Promise((resolve, reject) => {

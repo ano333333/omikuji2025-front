@@ -10,9 +10,10 @@ import type {
 export interface IOmikujiApi {
   /**
    * おみくじの予約を作成
+   * @param userInput ユーザー入力テキスト
    * @returns 予約UUID
    */
-  createReservation(): Promise<ReservationCreateResponse>
+  createReservation(userInput: string): Promise<ReservationCreateResponse>
 
   /**
    * 予約の状態を確認
@@ -23,8 +24,9 @@ export interface IOmikujiApi {
 
   /**
    * おみくじを取得（予約→ポーリング→完了までの全フロー）
+   * @param userInput ユーザー入力テキスト
    * @param onStatusChange ステータス変更時のコールバック
    * @returns おみくじ結果
    */
-  getOmikuji(onStatusChange?: (status: ReservationStatusResponse) => void): Promise<OmikujiResult>
+  getOmikuji(userInput: string, onStatusChange?: (status: ReservationStatusResponse) => void): Promise<OmikujiResult>
 }
