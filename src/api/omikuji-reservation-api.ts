@@ -22,10 +22,16 @@ export class OmikujiReservationApi implements IOmikujiApi {
     })
 
     if (!response.ok) {
-      if (response.status === 500) {
+      // ステータスコードのみでエラーを識別
+      if (response.status === 400) {
+        throw new Error("CLIENT_ERROR_400")
+      } else if (response.status === 429) {
+        throw new Error("CLIENT_ERROR_429")
+      } else if (response.status === 500) {
         throw new Error("SERVER_ERROR_500")
+      } else {
+        throw new Error(`UNKNOWN_ERROR_${response.status}`)
       }
-      throw new Error("予約の作成に失敗しました")
     }
 
     return await response.json()
@@ -39,13 +45,14 @@ export class OmikujiReservationApi implements IOmikujiApi {
     })
 
     if (!response.ok) {
-      if (response.status === 500) {
-        throw new Error("SERVER_ERROR_500")
-      }
+      // ステータスコードのみでエラーを識別
       if (response.status === 404) {
-        throw new Error("予約が見つかりません")
+        throw new Error("CLIENT_ERROR_404")
+      } else if (response.status === 500) {
+        throw new Error("SERVER_ERROR_500")
+      } else {
+        throw new Error(`UNKNOWN_ERROR_${response.status}`)
       }
-      throw new Error("予約状態の取得に失敗しました")
     }
 
     return await response.json()

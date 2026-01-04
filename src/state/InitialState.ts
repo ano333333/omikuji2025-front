@@ -103,10 +103,35 @@ export class InitialState implements State {
         face: result.face
       }, requestId)
     } catch (error) {
-      if (error instanceof Error && error.message === "SERVER_ERROR_500") {
-        stateMachine.handleError("サーバーエラーが発生しました。もう一度お試しください。", requestId)
+      if (error instanceof Error) {
+        // ステータスコードのみからエラーメッセージを決定
+        const errorMessage = error.message
+        let displayMessage = "エラーが発生しました。もう一度お試しください。"
+
+        if (errorMessage === "CLIENT_ERROR_400") {
+          // 400 Bad Request: リクエストボディが不正、空文字列、64文字超過など
+          displayMessage = "リクエストが不正です。入力内容を確認してください。"
+        } else if (errorMessage === "CLIENT_ERROR_429") {
+          // 429 Too Many Requests: 同時占い数制限
+          displayMessage = "同時に占いできるのは2件までです。既存の占いが完了してから再度お試しください。"
+        } else if (errorMessage === "CLIENT_ERROR_404") {
+          // 404 Not Found: 占いが見つからない
+          displayMessage = "占いが見つかりません。もう一度お試しください。"
+        } else if (errorMessage === "SERVER_ERROR_500") {
+          // 500 Internal Server Error: サーバー内部エラー
+          displayMessage = "サーバーエラーが発生しました。もう一度お試しください。"
+        } else if (errorMessage.startsWith("UNKNOWN_ERROR_")) {
+          // その他のエラー
+          displayMessage = "予期しないエラーが発生しました。もう一度お試しください。"
+        } else {
+          // エラーコードが付いていない場合（既存のエラーメッセージなど）
+          displayMessage = errorMessage
+        }
+
+        stateMachine.handleError(displayMessage, requestId)
       } else {
         console.error(error)
+        stateMachine.handleError("予期しないエラーが発生しました。もう一度お試しください。", requestId)
       }
     }
   }
