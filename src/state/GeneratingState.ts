@@ -42,7 +42,7 @@ export class GeneratingState implements State {
   }
 
   getStatusMessage(_context: StateContext): string {
-    return 'おみくじを生成中...'
+    return '占いを生成中...'
   }
 
   shouldShowResult(_context: StateContext): boolean {
